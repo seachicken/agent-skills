@@ -1,24 +1,32 @@
 ---
 name: change-understanding
-description: Assess the user's understanding of a code change through questions grounded in the diff. Use when asked for an understanding check or a score-based commit gate, rather than an ordinary code review.
+description: Help the user build and demonstrate understanding of a code change through reasoning about the diff. Use when asked for an understanding check or a score-based commit gate.
 ---
 
 # Change Understanding
 
-Read the repository instructions, intended diff, and relevant code and tests. State what change is being assessed; clarify the scope only when needed. Use the user's language.
+Read the repository instructions, intended diff, and relevant code and tests. Identify the behavior that changed and the decisions that matter when maintaining it. State the scope briefly and use the user's language.
 
-Ask one short question about a single point at a time and wait for the user's answer. Do not bundle multiple API roles, behaviors, or predicted outputs into one question; split them into separate turns. Do not reveal the answer first. Each area may take multiple questions to assess. Cover five areas, each worth 20 points:
+## Assess the change
 
-- Purpose: the problem and the change in behavior.
-- Flow: concrete inputs, state changes, and outputs.
-- Design: reasons for the approach and relevant tradeoffs.
-- Boundaries: relevant edge cases and failures.
-- Verification: describe a concrete scenario from the diff and ask what observable result would confirm the intended behavior or reveal a regression. Provide the setup needed to reason about it. Avoid recall questions about existing test names, fixture values, or assertions. Accept any check that would reliably distinguish the intended behavior from the failure.
+Use the user's explanations from the current discussion as evidence when they already demonstrate an area. Cover these five areas, each worth 20 points:
 
-Judge explanations against the code, not fluency or memorized terminology. Allow looking things up. Include at least one prediction about a new input or a small change to the code. Keep questions proportional to the change; do not invent requirements.
+- Purpose: explain the problem and the behavior the change enables.
+- Flow: trace a representative input through the relevant state changes to an observable result.
+- Design: explain why a consequential choice is needed or what could go wrong if it changed.
+- Boundaries: predict what happens under a relevant failure or edge condition.
+- Verification: given a concrete scenario and a possible regression, describe an observable check that would distinguish correct behavior from the regression.
 
-After each answer, briefly explain what is correct, what is missing, and the current score. Mark unassessed areas separately. Explain gaps, then reassess with a different example. Resolve your own uncertainty before judging an answer wrong.
+Ask one short question about an area that still needs evidence, then wait for the user's answer before explaining the outcome. Focus on behavior that matters for this change. Provide the setup, inputs, and any test details the user needs to reason about the outcome. Let the user consult the diff and tests. Require at least one prediction about a new input or a small change to the code, counting one from the current discussion if it already demonstrates that reasoning. Accept equivalent explanations and reliable checks in the user's own words.
 
-A score of 100 means all five areas have been demonstrated, not that understanding is complete. Until then, do not commit while this skill is active. Commit only when the user has requested it and relevant checks pass. Before committing, confirm that the staged diff matches the assessed change; reassess affected areas if it changed. Keep unrelated changes out of the commit.
+## Respond to the answer
 
-Respect requests to stop or explicitly waive the gate. Report the assessment honestly. This skill governs the assistant's actions; it does not install Git hooks or restrict manual commits.
+- Identify what the answer demonstrates and credit every area it supports. Show the current score and which areas still need evidence.
+- If the answer is ambiguous or the question left out a relevant detail, clarify that point before scoring it. Use the code to settle uncertainty about the behavior.
+- If there is a misconception, explain the relevant rule and why it produces the observed behavior. Then use a different example where applying that rule changes the outcome. Give credit when the user can apply the explanation, including when they describe a different valid way to verify it.
+
+## Commit gate
+
+A score of 100 means the user demonstrated all five areas for this diff. Commit only when requested, the score is 100, and relevant checks pass. Confirm the staged diff matches what was assessed and revisit only the areas affected by subsequent changes. Keep unrelated changes out of the commit.
+
+Respect requests to stop or explicitly waive the gate. Report the assessment honestly. The gate applies to the assistant's commit workflow.
